@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Word Fit</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word Fit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#243446">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a family puzzle game, cheerful and tidy
+   IDEA   the boxed puzzle itself: a smoky plastic tray, a red-framed challenge card, see-through coloured frames
+   PICTURE the 6x6 letter card with the 8 frames, large; the tray of loose frames under it
+   COLOUR denim-slate table, white card, signal red frame, the 8 frame colours as the only bright hues
+   TYPE   Fredoka (letters, titles) + Nunito (text), same family as the other games
+   LAYOUT phone: bar, words, card, tray, tools in one screen; wide: card left, tray right */
+:root{color-scheme:dark;--bg:#243446;--bg2:#1a2633;--ink:#f6f3ec;--soft:#b9c4cf;--card:#ffffff;--red:#e0322b;--line:#1d1d1d;--letter:#151515;--tray:rgba(255,255,255,.07);--slot:rgba(255,255,255,.06);--display:"Fredoka","Trebuchet MS","Avenir Next",sans-serif;--body:"Nunito","Avenir Next","Segoe UI",sans-serif}
+:root[data-theme=light]{--bg:#2c4057;--bg2:#203041}
+:root[data-theme=dark]{--bg:#1f2d3c;--bg2:#141e29}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg2);background-image:radial-gradient(120% 80% at 30% 0%,var(--bg) 0%,var(--bg2) 100%);color:var(--ink);font:600 16px/1.45 var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;font-family:var(--display);font-weight:600;font-size:17px;background:rgba(255,255,255,.1)}
+.btn:active{transform:translateY(1px)}
+.btn.main{background:#fff;color:#1b1b1b;box-shadow:0 4px 0 #9fb0c0}
+.btn svg{width:22px;height:22px}
+.icon{width:46px;min-height:46px;padding:0;border-radius:14px}
+/* ---------- Home ---------- */
+#home{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.col{max-width:880px;margin:0 auto;padding:18px max(16px,4vw) 36px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 clamp(36px,7vw,52px)/1.05 var(--display);letter-spacing:-.02em;margin:0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .mark{width:clamp(48px,9vw,64px);height:auto;flex:none;display:block}
+.hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:center;margin:16px 0 8px}
+.hero .demo{width:100%}
+.how{font-size:16px;color:var(--soft)}
+.how p{margin:0 0 8px}
+.how strong{color:var(--ink)}
+#cont{margin-top:8px;width:100%;max-width:320px}
+.tier{margin-top:26px}
+.tierhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:2px solid rgba(255,255,255,.12);padding-top:14px}
+.tierhead h2{margin:0;font:700 26px/1.1 var(--display);display:flex;align-items:center;gap:10px}
+.tierhead h2 i{width:14px;height:14px;border-radius:4px;background:var(--tc);display:inline-block}
+.tierhead span{color:var(--soft);font-size:15px}
+.tier p{margin:6px 0 12px;color:var(--soft);font-size:15px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px}
+.lv{position:relative;height:58px;border-radius:12px;background:rgba(255,255,255,.08);font:600 19px/1 var(--display);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.lv.done{background:var(--tc);color:#fff}
+.lv.next{box-shadow:inset 0 0 0 3px var(--tc)}
+.lv.wip::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.stars{display:flex;gap:1px}
+.stars svg{width:11px;height:11px}
+/* ---------- Play ---------- */
+#play{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px;padding:8px 12px 10px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .mid{flex:1;text-align:center;font:600 17px/1.2 var(--display);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hintBtn{position:relative}
+#hintBtn b{position:absolute;top:4px;right:4px;min-width:17px;height:17px;border-radius:9px;background:#ffd34d;color:#1b1b1b;font:700 12px/17px var(--body);text-align:center;padding:0 4px}
+#words{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:30px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.1);font:600 14px/1 var(--display);letter-spacing:.03em}
+.chip i{width:10px;height:10px;border-radius:3px;background:var(--pc)}
+.chip.ok{background:var(--pc);color:var(--pt)}
+.chip.ok i{background:var(--pt);opacity:.6}
+.chip svg{width:14px;height:14px}
+.say{color:var(--soft);font-size:15px;text-align:center}
+#stage{display:flex;align-items:center;justify-content:center;gap:14px;flex-direction:column}
+#stage.side{flex-direction:row}
+.card{background:var(--card);border:var(--fb) solid var(--red);border-radius:16px;padding:6px var(--fp) var(--fp);box-shadow:0 10px 0 rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.2)}
+.cardhead{display:flex;align-items:center;justify-content:space-between;height:30px;margin-bottom:6px}
+.pill{background:var(--tc);color:#fff;font:700 15px/1 var(--display);letter-spacing:.06em;padding:6px 10px;border-radius:8px;text-transform:uppercase}
+.minis{display:flex;gap:4px;align-items:center}
+.minis svg{display:block}
+#board{display:block;touch-action:none;overflow:visible}
+#tray{display:grid;gap:8px;padding:8px;border-radius:18px;background:var(--tray);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);touch-action:none}
+.slot{display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--slot)}
+.slot svg{display:block;overflow:visible}
+.tools{display:flex;justify-content:center;gap:8px}
+.tools .btn{flex:1 1 0;max-width:150px;padding:0 10px}
+#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:20;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#1b1b1b;border-radius:14px;padding:10px 14px;font:600 16px/1.3 var(--body);box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:30;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px)}
+#toast button{font-family:var(--display);font-weight:600;color:var(--red);min-height:36px;padding:0 6px}
+/* ---------- Overlays ---------- */
+.veil{position:fixed;inset:0;background:rgba(10,16,22,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+.panel{background:#fff;color:#1b1b1b;border-radius:22px;padding:22px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(0,0,0,.4);border:6px solid var(--red)}
+.panel h3{margin:0 0 4px;font:700 32px/1.1 var(--display)}
+.panel p{margin:0 0 14px;color:#4b5560}
+.panel .btn{background:#eef1f4;width:100%;margin-top:8px;justify-content:flex-start}
+.panel .btn.main{background:var(--red);color:#fff;box-shadow:0 4px 0 #9b1f1a;justify-content:center}
+.panel .btn small{margin-left:auto;font:600 14px var(--body);color:#6b7682}
+.bigstars{display:flex;gap:6px;margin:8px 0 12px}
+.bigstars svg{width:40px;height:40px}
+.panel .chip{background:#eef1f4}
+.panel .chip.ok{background:var(--pc)}
+.wordset{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pop{animation:pop .5s ease-out both}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+@media (max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero .demo{max-width:300px;margin:0 auto}#cont{max-width:none}.tierhead h2{font-size:23px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="home">
+    <div class="col">
+      <div class="top">
+        <div class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><g transform="translate(0 0) scale(1.00000)"><rect x="8" y="8" width="496" height="496" rx="92" fill="#e0322b"/><rect x="40" y="40" width="432" height="432" rx="56" fill="#ffffff"/><rect x="70" y="70" width="124" height="124" fill="#cdeed8"/><rect x="194" y="70" width="124" height="124" fill="#cdeed8"/><rect x="318" y="70" width="124" height="124" fill="#cdeed8"/><rect x="318" y="194" width="124" height="124" fill="#cdeed8"/><rect x="70" y="194" width="124" height="124" fill="#d3e6fa"/><rect x="194" y="194" width="124" height="124" fill="#d3e6fa"/><rect x="194" y="318" width="124" height="124" fill="#d3e6fa"/><path d="M70 70V442M70 70H442M194 70V442M70 194H442M318 70V442M70 318H442M442 70V442M70 442H442" stroke="#1d1d1d" stroke-width="4" fill="none"/><path transform="translate(88.17 163.66) scale(0.09200 -0.09200)" d="M287 -7Q261 -7 246.0 3.0Q231 13 224.5 26.0Q218 39 216 44L28 589Q15 631 24.0 651.5Q33 672 76 686Q104 695 121.5 694.0Q139 693 150.5 680.0Q162 667 171 639L296 268L401 634Q404 644 410.5 657.0Q417 670 432.0 680.0Q447 690 474 690Q505 690 520.5 679.0Q536 668 542.0 655.0Q548 642 551 635L657 266L781 638Q790 666 801.5 679.5Q813 693 831.5 695.0Q850 697 878 687Q908 676 920.0 664.0Q932 652 932.5 634.5Q933 617 925 589L737 44Q735 38 728.5 25.5Q722 13 707.5 3.0Q693 -7 665 -7Q638 -7 622.0 5.0Q606 17 599.5 30.5Q593 44 591 49L476 422L361 49Q360 44 353.0 30.0Q346 16 330.5 4.5Q315 -7 287 -7Z" fill="#151515"/><path transform="translate(222.65 163.19) scale(0.09200 -0.09200)" d="M367 -19Q295 -19 231.5 8.5Q168 36 120.5 84.5Q73 133 45.5 197.0Q18 261 18 335Q18 410 44.5 475.5Q71 541 117.5 591.0Q164 641 226.0 669.0Q288 697 359 697Q431 697 494.5 669.5Q558 642 605.0 593.0Q652 544 679.5 479.0Q707 414 707 338Q707 265 680.5 200.5Q654 136 607.0 86.5Q560 37 498.5 9.0Q437 -19 367 -19ZM362 133Q402 133 437.0 149.0Q472 165 498.5 192.5Q525 220 539.5 257.5Q554 295 554 339Q554 381 539.0 418.5Q524 456 497.5 484.5Q471 513 436.5 529.0Q402 545 362 545Q323 545 288.5 529.0Q254 513 227.5 484.5Q201 456 185.5 418.5Q170 381 170 338Q170 296 185.5 258.5Q201 221 227.5 193.0Q254 165 288.0 149.0Q322 133 362 133Z" fill="#151515"/><path transform="translate(350.70 163.23) scale(0.09200 -0.09200)" d="M124 -9Q88 -9 72.0 2.0Q56 13 52.5 31.0Q49 49 49 68V615Q49 634 52.5 651.0Q56 668 72.0 679.0Q88 690 125 690H333Q374 690 417.0 675.0Q460 660 496.0 629.0Q532 598 554.0 552.0Q576 506 576 443Q576 401 563.5 362.0Q551 323 526 290Q506 263 478 243L565 118Q582 94 586.5 77.0Q591 60 581.5 45.0Q572 30 546 11Q509 -16 487.0 -10.0Q465 -4 441 29L322 200H201V67Q201 48 197.0 30.5Q193 13 177.0 2.0Q161 -9 124 -9ZM201 350H340Q354 350 369.0 355.5Q384 361 396.0 372.0Q408 383 416.0 401.0Q424 419 424 444Q424 473 412.5 494.0Q401 515 380.0 526.5Q359 538 331 538H201Z" fill="#151515"/><path transform="translate(102.88 287.33) scale(0.09200 -0.09200)" d="M126 -9Q90 -9 74.0 1.5Q58 12 54.5 30.0Q51 48 51 67V614Q51 658 68.0 674.0Q85 690 129 690H507Q527 690 544.0 686.5Q561 683 571.5 667.0Q582 651 582 613Q582 577 571.0 561.0Q560 545 542.5 541.5Q525 538 505 538H203V409H408Q428 409 443.5 406.0Q459 403 468.0 389.0Q477 375 477 342Q477 310 468.0 296.5Q459 283 443.5 280.0Q428 277 407 277H203V66Q203 47 199.0 29.5Q195 12 179.5 1.5Q164 -9 126 -9Z" fill="#151515"/><path transform="translate(245.33 287.33) scale(0.09200 -0.09200)" d="M115 -9Q79 -9 63.0 1.5Q47 12 43.5 30.0Q40 48 40 67V614Q40 634 43.5 651.0Q47 668 63.0 679.0Q79 690 116 690Q154 690 169.5 679.0Q185 668 188.5 651.0Q192 634 192 613V66Q192 47 188.0 29.5Q184 12 168.5 1.5Q153 -9 115 -9Z" fill="#151515"/><path transform="translate(348.77 287.33) scale(0.09200 -0.09200)" d="M116 -9Q81 -9 65.5 2.0Q50 13 45.0 30.5Q40 48 40 68V615Q40 634 44.0 651.5Q48 669 64.0 680.0Q80 691 117 690H297Q369 690 431.0 664.0Q493 638 540.0 591.0Q587 544 613.0 481.0Q639 418 639 344Q639 269 613.0 204.5Q587 140 540.0 92.5Q493 45 430.5 18.0Q368 -9 294 -9ZM192 144H297Q351 144 394.0 169.5Q437 195 462.0 239.0Q487 283 487 340Q487 397 462.0 442.0Q437 487 394.0 512.5Q351 538 296 538H192Z" fill="#151515"/><path transform="translate(99.39 410.98) scale(0.09200 -0.09200)" d="M688 97Q700 72 701.0 54.5Q702 37 690.5 23.5Q679 10 653 -3Q613 -22 591.0 -14.5Q569 -7 550 33L492 154H217L159 33Q139 -6 117.5 -13.5Q96 -21 56 -2Q30 10 18.5 23.5Q7 37 8.0 55.5Q9 74 22 99L285 646Q295 666 314.5 678.0Q334 690 355 690Q370 690 383.0 684.5Q396 679 406.5 669.0Q417 659 424 645ZM430 283 354 443 278 283Z" fill="#b4bcc6"/><path transform="translate(226.15 411.37) scale(0.09200 -0.09200)" d="M562 691Q579 691 593.0 688.0Q607 685 616.5 671.5Q626 658 626 625Q626 594 616.5 580.0Q607 566 592.0 563.0Q577 560 560 560H399V65Q399 46 395.5 29.0Q392 12 376.5 1.5Q361 -9 324 -9Q288 -9 272.0 1.5Q256 12 253.0 29.5Q250 47 250 66V560H87Q71 560 56.0 563.5Q41 567 32.0 580.5Q23 594 23 626Q23 658 32.0 671.5Q41 685 56.0 688.0Q71 691 87 691Z" fill="#151515"/><path transform="translate(354.85 411.37) scale(0.09200 -0.09200)" d="M271 -19Q218 -19 178.5 -6.0Q139 7 111.5 25.5Q84 44 68.0 62.0Q52 80 46 89Q29 111 25.0 127.5Q21 144 29.5 161.0Q38 178 59 198Q80 216 98.5 217.5Q117 219 135.0 208.0Q153 197 170 177Q194 148 217.5 136.5Q241 125 267 125Q300 125 323.0 133.0Q346 141 358.0 158.5Q370 176 370 203Q370 225 353.5 238.5Q337 252 309.5 262.0Q282 272 248.5 281.5Q215 291 182 304Q159 312 138.0 324.0Q117 336 98.0 351.0Q79 366 65.5 387.0Q52 408 44.5 435.0Q37 462 37 497Q37 556 66.0 602.0Q95 648 146.5 674.5Q198 701 265 701Q310 701 343.5 693.0Q377 685 400.0 674.0Q423 663 436.5 652.5Q450 642 455 636Q483 610 486.0 591.5Q489 573 465 540Q440 505 415.5 501.0Q391 497 360 518Q348 529 336.0 538.0Q324 547 307.5 552.5Q291 558 264 558Q248 558 234.0 553.5Q220 549 210.0 541.0Q200 533 194.0 521.5Q188 510 188 496Q188 473 203.5 459.0Q219 445 244.5 436.5Q270 428 301.5 420.5Q333 413 366 403Q396 393 424.0 378.5Q452 364 474.0 342.0Q496 320 509.5 287.0Q523 254 523 206Q523 146 500.0 103.0Q477 60 439.0 33.0Q401 6 357.0 -6.5Q313 -19 271 -19Z" fill="#b4bcc6"/><clipPath id="clip-w-0-0-512"><rect x="70" y="70" width="124" height="124"/><rect x="194" y="70" width="124" height="124"/><rect x="318" y="70" width="124" height="124"/><rect x="318" y="194" width="124" height="124"/></clipPath><path clip-path="url(#clip-w-0-0-512)" d="M70.0 70.0H194.0M70.0 194.0H194.0M70.0 70.0V194.0M194.0 70.0H318.0M194.0 194.0H318.0M318.0 70.0H442.0M442.0 70.0V194.0M318.0 318.0H442.0M318.0 194.0V318.0M442.0 194.0V318.0" stroke="#2fae5b" stroke-width="30" stroke-linecap="square" fill="none"/><clipPath id="clip-f-0-0-512"><rect x="70" y="194" width="124" height="124"/><rect x="194" y="194" width="124" height="124"/><rect x="194" y="318" width="124" height="124"/></clipPath><path clip-path="url(#clip-f-0-0-512)" d="M70.0 194.0H194.0M70.0 318.0H194.0M70.0 194.0V318.0M194.0 194.0H318.0M318.0 194.0V318.0M194.0 442.0H318.0M194.0 318.0V442.0M318.0 318.0V442.0" stroke="#2f8fe0" stroke-width="30" stroke-linecap="square" fill="none"/></g></svg><h1>Word Fit</h1></div>
+        <button class="btn icon" id="sndHome" aria-label="Sound on or off"></button>
+      </div>
+      <div class="hero">
+        <svg class="demo" id="demo" viewBox="-30 -30 660 660" role="img" aria-label="A solved board"></svg>
+        <div class="how">
+          <p><strong>Put all 8 pieces on the board. Each piece must cover one word.</strong></p>
+          <p>Read the word from one end of the piece to the other end. A word can go in either direction.</p>
+          <p>Drag a piece to move it. Tap a piece to turn it. Use Flip to turn it over.</p>
+          <p>A hint removes one star.</p>
+          <button class="btn main" id="cont"></button>
+        </div>
+      </div>
+      <div id="tiers"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="bar">
+      <button class="btn icon" id="back" aria-label="All levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mid" id="status"></div>
+      <button class="btn icon" id="sndPlay" aria-label="Sound on or off"></button>
+      <button class="btn icon" id="hintBtn" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b id="hintN" hidden></b></button>
+    </div>
+    <div id="words"></div>
+    <div id="stage">
+      <div class="card" id="card">
+        <div class="cardhead"><span class="pill" id="pill"></span><span class="minis" id="minis"></span></div>
+        <svg id="board"><g id="base"></g><g id="layer"></g><g id="ghost"></g></svg>
+      </div>
+      <div id="tray"></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="rotBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Turn</button>
+      <button class="btn" id="flipBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7L3 12l5 5V7z"/><path d="M16 7l5 5-5 5V7z"/></svg>Flip</button>
+      <button class="btn" id="clrBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear</button>
+    </div>
+  </section>
+</div>
+<svg id="drag" hidden></svg>
+<div id="toast" hidden></div>
+<div class="veil" id="hintVeil" hidden>
+  <div class="panel pop">
+    <h3>Hint</h3>
+    <p>Each hint removes one star from this level.</p>
+    <button class="btn" id="hWords">Show the words<small>1 hint</small></button>
+    <button class="btn" id="hPiece">Put one piece in place<small>1 hint</small></button>
+    <button class="btn main" id="hClose">Close</button>
+  </div>
+</div>
+<div class="veil" id="winVeil" hidden>
+  <div class="panel pop">
+    <h3 id="winT">Solved!</h3>
+    <div class="bigstars" id="winS"></div>
+    <div class="wordset" id="winW"></div>
+    <button class="btn main" id="winNext">Next level</button>
+    <button class="btn" id="winHome" style="justify-content:center">All levels</button>
+  </div>
+</div>
+<script>
+{
+const PIECES = [
+  {name: "Corner",     col: "#2f8fe0", txt: "#fff",    cells: [[0,0],[0,1],[1,1]]},
+  {name: "Hook",       col: "#2fae5b", txt: "#fff",    cells: [[0,0],[0,1],[0,2],[1,2]]},
+  {name: "Step",       col: "#8a5cd6", txt: "#fff",    cells: [[0,0],[1,0],[1,1],[2,1]]},
+  {name: "Arch",       col: "#9a6233", txt: "#fff",    cells: [[1,0],[0,0],[0,1],[0,2],[1,2]]},
+  {name: "Big corner", col: "#e2559b", txt: "#fff",    cells: [[2,0],[1,0],[0,0],[0,1],[0,2]]},
+  {name: "Stairs",     col: "#6f7782", txt: "#fff",    cells: [[2,2],[2,1],[1,1],[1,0],[0,0]]},
+  {name: "Zigzag",     col: "#f08a24", txt: "#1b1b1b", cells: [[3,1],[2,1],[1,1],[1,0],[0,0]]},
+  {name: "Long L",     col: "#e8b80c", txt: "#1b1b1b", cells: [[0,0],[1,0],[1,1],[1,2],[1,3]]}
+];
+const TIERS = [
+  {key: "easy",    name: "Easy",    col: "#1f9e6e", note: "The words show. A piece gets a check mark when it is on its word."},
+  {key: "medium",  name: "Medium",  col: "#2c7be5", note: "The words show, but not which piece holds each word. The game checks when the board is full."},
+  {key: "hard",    name: "Hard",    col: "#e0442b", note: "The words do not show. Find them in the letters."},
+  {key: "extreme", name: "Extreme", col: "#6b3fd1", note: "Hidden words, less common words, and most words go backward."}
+];
+const DATA = {"puz":[{"t":"easy","n":1,"g":"NOWORRBRTHLOANKCDGOHILEUUFFAFMSEECNA","s":["tzy","edc6","srxw","vuoij","234ag","flkqp","98710","mnhb5"],"w":["MAN","BANK","FACE","HOUSE","WORLD","CLIFF","NORTH","ROGUE"]},{"t":"easy","n":2,"g":"IDGFRORNEIRNCEFVGTKEIEUIDLSRPDLUOTIE","s":["syx","uvwq","7dci","60128","345bh","ekjpo","ztnmg","a9flr"],"w":["PIT","SOUL","NECK","RIDGE","FRONT","FIELD","GUIDE","RIVER"]},{"t":"easy","n":3,"g":"APPTICBOLYCCSXEIHOOWFESAUESCTKTHTLOC","s":["67d","5439","jpqw","tzyxr","0128e","agflk","bhnms","vuoic"],"w":["BOX","CITY","WEST","CLOCK","APPLE","CHIEF","COAST","SOUTH"]},{"t":"easy","n":4,"g":"RPTRINOLAACNOMCPKCOREURAUYPPDANDTLUD","s":["45b","06cd","hnms","vuoij","flrqp","239ag","ke871","tzyxw"],"w":["INN","ROOM","CARD","ROUND","PUPPY","TRACK","PLACE","ADULT"]},{"t":"easy","n":5,"g":"OTRIDECANKRREAPIOCCNGECKAYUSETRGOAIN","s":["kqp","9871","aghn","tzyxr","wvuoi","eflms","06cdj","b5432"],"w":["GUY","TANK","ROCK","SAINT","CARGO","PIECE","OCEAN","RIDER"]},{"t":"easy","n":6,"g":"LBJAHOOORDETCSGALEKTJNBSTAUYOHEKNFLE","s":["msr","kqwv","a932","45bhg","ntzyx","78efl","djpou","106ci"],"w":["BOY","JUNK","JADE","HOTEL","SHELF","ORGAN","STATE","BLOCK"]},{"t":"easy","n":7,"g":"VOTSTREARCAUOZDIKCRMOWJMNATTEOPARESU","s":["msr","uvwq","a9fe","45bhg","ntzyx","icd78","lkjpo","60123"],"w":["JET","TRAP","ACID","TRUCK","MOUSE","RAZOR","WOMAN","STOVE"]},{"t":"easy","n":8,"g":"HDOJUIORORMCGSETOEUAHOBOEYBRFASTLUFT","s":["pjk","ztnm","9821","syxwq","345bh","ed760","rlfga","vuoic"],"w":["HAY","BOAT","DOOR","BLUFF","JUICE","HORSE","MOTOR","GUEST"]},{"t":"easy","n":9,"g":"IAEHHRRORNITWICODOGFHILWUETOREARDRCH","s":["601","pjdc","3287","gmlke","wvuoi","f9a45","zyxrq","stnhb"],"w":["AIR","WIFE","HERO","CHILD","GUARD","RHINO","TORCH","TOWER"]},{"t":"easy","n":10,"g":"LOBCHIEABYRCLRTMOKEAHAADWKRKBUATEERS","s":["stz","agmn","cijp","qwvuo","345bh","67dek","01289","yxrlf"],"w":["BUS","ROAD","LEAK","WATER","CHICK","EARTH","LOBBY","MAKER"]},{"t":"easy","n":11,"g":"LEBHCLLKEEFEYBODTLLOOYWABHDAHYPIELRE","s":["pvu","defl","5bag","oijkq","c6012","msrxw","78934","yztnh"],"w":["HIP","BODY","LEFT","BLOOD","BELLY","WHALE","CHEEK","LAYER"]},{"t":"easy","n":12,"g":"SYOYACTOUTHHBREUCTELFPRCFLLOUAAIRYEK","s":["lfg","ntzy","cijp","msrqk","345bh","ed760","a9821","ouvwx"],"w":["CUP","CAKE","BELL","FLOUR","YACHT","STORE","YOUTH","FAIRY"]},{"t":"easy","n":13,"g":"OOTTEMTBHAHOPASLQMIFINUEALAEETNOGNAE","s":["tzy","nhba","jpqw","60128","f9345","lked7","gmsrx","vuoic"],"w":["TEA","HOME","FLAG","TOOTH","METAL","BASIN","QUEEN","PIANO"]},{"t":"easy","n":14,"g":"BACOCWIHCUBENRFUDGMUTSBIOITDUANKYDTN","s":["5ba","iouv","gflk","qpjde","c6012","msrxw","78934","yztnh"],"w":["WEB","MONK","DUST","FRUIT","CABIN","BUDDY","COUCH","GIANT"]},{"t":"easy","n":15,"g":"SENSPHCEDEAOFNCHTNOETINEOTRGAEKNULOB","s":["128","ciop","39ag","tzyxr","kqwvu","eflms","jd760","45bhn"],"w":["END","FOOT","SEAT","GLOBE","TRUNK","CHINA","SCENE","PHONE"]},{"t":"easy","n":16,"g":"CSTHOUOWUMWNVIRPIDEJUSDLLLIWOOLYARDR","s":["760","ntzy","xwqp","vuoij","345bh","1289f","cdekl","rsmga"],"w":["COW","LORD","LIAR","JELLY","HOUND","STUMP","VIRUS","WIDOW"]},{"t":"easy","n":17,"g":"GPANSPIWHELRRLITYAUAVEAWLARDRPTTHCUO","s":["vpq","06cd","nmsr","45bhg","uoijk","78efl","1239a","tzyxw"],"w":["RAT","GIRL","WARD","SPRAY","VAULT","WHITE","PANEL","POUCH"]},{"t":"easy","n":18,"g":"GRABSEEUDBEAEKHPNMBTOHCBEOCRDEACHISP","s":["nts","hb54","87dc","9agml","wvuoi","pjkef","zyxrq","60123"],"w":["BED","SEAM","DUKE","BENCH","BEACH","PHOTO","CRISP","BARGE"]},{"t":"easy","n":19,"g":"TADDSKOIAECUMSROKLRYSUTLINOSETVALKIR","s":["kqp","c601","39ag","tzyxr","wvuoi","eflms","jd782","45bhn"],"w":["SON","ATOM","DECK","SKIRT","RIVAL","ROUTE","DAISY","SKULL"]},{"t":"easy","n":20,"g":"DIVORAISHRYNPSLUHCICUNCINFFFHNEATTEL","s":["wvp","8760","rqkj","45bhg","ntzyx","eflms","1239a","dciou"],"w":["FAT","DISH","CUFF","RANCH","INLET","LUNCH","IVORY","SPINE"]},{"t":"medium","n":1,"g":"DLENIFECODASRLUTLOAERYTASBTNHETAYOBL","s":["wvp","5439","hnms","tzyxr","c6012","lfgab","uoijd","78ekq"],"w":["BAY","FIND","OATH","NOBLE","ELDER","SALTY","LEAST","COURT"]},{"t":"medium","n":2,"g":"OVAHCAIDRLFBDYWOELSDWARPAYTSFALLIETS","s":["poi","c601","a9fe","45bhg","ntzyx","d7823","uvwqr","smlkj"],"w":["SAY","VOID","FLOW","CABLE","PASTE","HARDY","STILL","DWARF"]},{"t":"medium","n":3,"g":"PSWIDAEJUTCBAKMPHFORANKRLFSCGOIVEARE","s":["45b","hnts","fe87","dc601","wvuoi","239ag","zyxrq","pjklm"],"w":["BAD","FROG","JUMP","SPEAK","OLIVE","WITCH","SCARE","FRANK"]},{"t":"medium","n":4,"g":"SALCOMTYATFIAKLNICRTLAFOLIPRCCLEMILA","s":["712","qpou","98ed","mntzy","345bh","agflk","vwxrs","jic60"],"w":["LAY","PILL","TALK","FOCAL","COMIC","FINAL","CRIME","START"]},{"t":"medium","n":5,"g":"NLPATHEATRKAEDERKNMIGIRDODFRYRTTOAUD","s":["nts","06cd","a932","45bhg","wvuoi","fe871","zyxrq","pjklm"],"w":["DRY","NEED","PARK","THANK","MOTTO","LATER","FRAUD","RIGID"]},{"t":"medium","n":6,"g":"RGWOTAORIUNNWHMTDGEEARVOXWEIARTRARDY","s":["78e","c601","mstz","flkjd","wvuoi","239ag","pqrxy","45bhn"],"w":["RIM","GROW","VARY","HEART","EXTRA","WOUND","WEIRD","TANGO"]},{"t":"medium","n":7,"g":"OSAITELRFPHNOUIERTSPNAYSDOICEUUELETI","s":["vuo","c601","7dek","8234a","ntzyx","ijpqw","5bhgm","srlf9"],"w":["DUE","SOLO","RUIN","FAITH","SUITE","SPOIL","ENTRY","PEACE"]},{"t":"medium","n":8,"g":"ERCORYSEGSRLTTOEUSLAUNCHILICEAENKEEM","s":["d78","f934","xwqp","vuoij","c6012","srlke","mgab5","yztnh"],"w":["GET","ROSE","LIKE","ALIEN","CREST","OUNCE","CURLY","SHAME"]},{"t":"medium","n":9,"g":"SOLBLAESSPWNBEEIOKITLLRSRRAWIETHCEND","s":["ed7","2106","zysr","89flk","345bh","xwqpj","agmnt","vuoic"],"w":["SEE","LOSE","WIND","SPILL","BLANK","TRACE","WORSE","BIRTH"]},{"t":"medium","n":10,"g":"ODUBUFZMNLLOEECHBRNLTBIRGEALTEGEDORD","s":["uop","7djk","54a9","fe823","ntzyx","lrqwv","smghb","106ci"],"w":["EGG","MELT","FULL","BUNCH","ORDER","BLADE","ORBIT","DOZEN"]},{"t":"medium","n":11,"g":"OTCALARAMOTMKRIVFPBWPYLAUITTBMILDGAE","s":["syx","hb54","87dc","lrqpj","wvuoi","kef9a","ztnmg","60123"],"w":["BAG","LAMP","MARK","WITTY","BUILD","PIVOT","FLAME","ACTOR"]},{"t":"medium","n":12,"g":"RIFCKASTLATPTHUNSGERREOLEGNEVGSIAMMA","s":["5ba","8ekl","qpvu","gf934","c6012","hnmsr","7djio","tzyxw"],"w":["APT","LURE","SIGN","SNACK","FIRST","GLOVE","THREE","GAMMA"]},{"t":"medium","n":13,"g":"SFLORATIGUDNIRHTEGNNEVACEWOBHOHTOHCA","s":["poi","06cd","a932","45bhg","ntzyx","fe871","uvwqr","smlkj"],"w":["NEW","STIR","LOUD","RANGE","COACH","FIGHT","BOOTH","HAVEN"]},{"t":"medium","n":14,"g":"RENFOOVBSFELELAWWSOOLREPMGEECELALLDN","s":["fe8","345b","srxw","9agml","c6012","kqpvu","7djio","yztnh"],"w":["SAW","FOOL","CELL","FEWER","NERVE","LEGAL","BLOOM","SPEND"]},{"t":"medium","n":15,"g":"RVEARGEBNIFESETORVTSSMYETBEESRRYLTSY","s":["vuo","7dji","xwqp","kefgm","c6012","zysrl","54398","abhnt"],"w":["TRY","BEST","BELT","STORY","SERVE","MESSY","GRAIN","FEVER"]},{"t":"medium","n":16,"g":"SIKCTRCLKILAORPAFDMPSYYEASTUDMRRYSEE","s":["efl","xyzt","8710","msrqk","wvuoi","239ag","pjdc6","45bhn"],"w":["PAY","SEEM","SILK","STUDY","MARRY","FLICK","CORPS","TRADE"]},{"t":"medium","n":17,"g":"KREREAIPLTSDEGCVHONOVITCEDIMFKRETEIL","s":["c67","msyz","djio","9345b","0128e","flkqp","tnhga","rxwvu"],"w":["PIE","LIFT","GONE","TREAD","CLERK","VIVID","SHOCK","METER"]},{"t":"medium","n":18,"g":"RAEGILCLGHNORASTMLESHJAASTKOHSTOCRUT","s":["zys","0128","cijp","qwvuo","f9345","67dek","xrlmg","abhnt"],"w":["HUT","GEAR","REST","STOCK","LIGHT","CLASH","MAJOR","SALON"]},{"t":"medium","n":19,"g":"ARCAUBBTUYRSBEGRIHIIPONRSNPUYUAILREL","s":["pjk","wvuo","54a9","eflrq","ntzyx","d7823","smghb","106ci"],"w":["PIN","SAIL","BURY","GROUP","RULER","ACUTE","SHINY","RABBI"]},{"t":"medium","n":20,"g":"NBAFLOOTCONCCEALIKLRVJDEOIGOYRSEHTBO","s":["srl","ntzy","067d","kefgm","345bh","xwqpj","a9821","vuoic"],"w":["JOY","BORE","NOTE","VALID","FLOCK","RIGHT","BACON","CLOSE"]},{"t":"medium","n":21,"g":"OWADAMRERIGLRAWCCEYKWOXANEEOEBIECEDI","s":["klr","pjde","3287","qwvuo","ntzyx","f9a45","smghb","106ci"],"w":["WOO","WAKE","DARE","NIECE","ABIDE","MAGIC","EXCEL","WORRY"]},{"t":"medium","n":22,"g":"XERITBINOIHALEKNERSPRFFIGAEEHTEYVAES","s":["uop","5bhg","3287","dc601","lmntz","4a9fe","ijkqr","syxwv"],"w":["AGE","BARE","IRON","EXILE","STIFF","THINK","SPREE","HEAVY"]},{"t":"medium","n":23,"g":"COSONEMVAHGNRAHRETNIANCRSCEDYUANDYTS","s":["dc6","234a","qpji","mntzy","5bhgf","srlke","98710","ouvwx"],"w":["ARM","SONG","NICE","CRUST","ENTER","HANDY","HAVOC","SANDY"]},{"t":"medium","n":24,"g":"IRBRUSELEGSIFAYOLNCSOTKFORUICOREQUMR","s":["abh","ntzy","lkqp","vuoij","c6012","msrxw","54398","7defg"],"w":["SIN","FORM","TOUR","SCORE","BRIEF","QUICK","SURGE","LOYAL"]},{"t":"medium","n":25,"g":"AJRKCOWDAHSMRAPOSHDOINTERPTRREAWNUTH","s":["601","345b","a9fe","ghnts","wvuoi","287dc","zyxrq","pjklm"],"w":["JAW","MOCK","SHOP","SHEER","DRAWN","RADAR","TRUTH","POINT"]},{"t":"medium","n":26,"g":"ALSLEYDYEASEINBOHDNDRIFATHRCTLMAEAHP","s":["601","hb54","fe87","poicd","ntzyx","239ag","uvwqr","smlkj"],"w":["LAD","EYED","OBEY","NINTH","ALPHA","SLASH","CREAM","DRIFT"]},{"t":"medium","n":27,"g":"NOBOASBWSALTONUDARCLLUNMOREFEXRALERT","s":["017","jklf","mstz","8edc6","wvuoi","9aghn","pqrxy","b5432"],"w":["NOW","DULL","NEXT","BONUS","CORAL","ALARM","REFER","BOAST"]},{"t":"medium","n":28,"g":"EUDAWALRWICRCEBVSEKRAIMAUCTCNLPSEPAL","s":["syx","2106","ekjp","qwvuo","345bh","icd78","ztnmg","a9flr"],"w":["PAN","DUEL","CRAB","UPSET","AWARE","WRECK","SMALL","CIVIC"]},{"t":"medium","n":29,"g":"ORSAWHLCLUCOOCAWELSLEHWEMMAVETARTAIL","s":["tsm","lkjp","fe87","dc601","wvuoi","239ag","zyxrq","45bhn"],"w":["WET","HELM","CLAW","COLOR","SMART","SAUCE","AVAIL","WHOLE"]},{"t":"medium","n":30,"g":"LOTOBTIDRAPAPIVEMSDTPOROEALYRPNTKNAR","s":["5ba","iouv","gflk","qpjde","c6012","hnmsr","78934","tzyxw"],"w":["TAP","DENT","POEM","VITAL","PILOT","SORRY","BOARD","PRANK"]},{"t":"hard","n":1,"g":"REOWBRRRRILUOASOETRRHSGBBUENALWIRZTI","s":["msr","uvwq","a9fe","45bhg","ntzyx","d7823","lkjpo","106ci"],"w":["NAG","WIRE","SOIL","BRUTE","BLITZ","ARROW","SHRUB","ERROR"]},{"t":"hard","n":2,"g":"FREFOLLAVASLRCLATYEALEVIECTRHLKANSUG","s":["zys","gfek","067d","rlmnt","345bh","qpjic","a9821","ouvwx"],"w":["HUG","TALL","CALF","LIVER","FOLLY","REACT","SAVER","SNAKE"]},{"t":"hard","n":3,"g":"BODAWLEYMROAEVHCCTLNUTHBLKPEDUIPUNOR","s":["nts","89a4","7dci","qwvuo","zyxrl","pjkef","5bhgm","60123"],"w":["DUB","WORM","LEVY","PUPIL","TENOR","CHUNK","LATCH","ADOBE"]},{"t":"hard","n":4,"g":"OBATARDFALMUELAEBMFOIROXMNDPRNIXAMJI","s":["abh","ntzy","qpji","fgmsr","c6012","lked7","54398","ouvwx"],"w":["MUM","JINX","FOND","PROBE","ABODE","FLAIR","ALTAR","MAXIM"]},{"t":"hard","n":5,"g":"UNTUFEAPZZANHEPCRJOHATNURACTOODEORNR","s":["ed7","rstz","4398","vuoij","c6012","5bagf","yxwqp","hnmlk"],"w":["PEP","ROOT","FUZZ","HORDE","HAUNT","CRANE","ACORN","JUNTA"]},{"t":"hard","n":6,"g":"UOMARARBTIALNALYRTEDGBONPRUIBITHEKTA","s":["ed7","mgab","srxw","vuoij","c6012","flkqp","54398","yztnh"],"w":["LAB","ORAL","BIKE","DEPTH","MOURN","RUGBY","TIARA","TAINT"]},{"t":"hard","n":7,"g":"AKCHKSOARIMASGMEPLEICALFOTHIDONACCKT","s":["stz","c601","mlfe","kjd78","wvuoi","239ag","pqrxy","45bhn"],"w":["DOT","SOAK","MEAL","CIGAR","CANOE","CHIMP","THICK","FLASK"]},{"t":"hard","n":8,"g":"REGRANECDUNUPEAYLLAYSELTUSLDOERNEDRA","s":["vuo","ntzy","xwqp","fgmsr","345bh","lked7","a9821","jic60"],"w":["URN","TEAR","SLED","DOLLY","LUNAR","CEASE","NUDGE","REPAY"]},{"t":"hard","n":9,"g":"FUNGCEKMEIIASAHEDZRMAKRUAFLUEELOPNCL","s":["78e","ga45","6cdj","tzyxr","wvuoi","flkqp","bhnms","93210"],"w":["HEM","DICE","MASK","UNCLE","POLAR","FLAKE","AZURE","FUNGI"]},{"t":"hard","n":10,"g":"GUTALTYDORNEGGOSLREBSMEMRMOELARYSSTC","s":["017","a982","xwqp","vuoij","345bh","klrsy","ztnmg","6cdef"],"w":["DUG","TORN","MOSS","BERRY","ALTER","SMELT","CAMEL","SOGGY"]},{"t":"hard","n":11,"g":"UHECIDEADLLEPRYARVIETWUENEKACPOGAWCO","s":["601","ntzy","54a9","ekjic","flrqp","d7823","smghb","ouvwx"],"w":["HUE","COPE","DILL","PIETY","AWAKE","CEDAR","CURVE","WAGON"]},{"t":"hard","n":12,"g":"UGABLEEEVTSSMROOOSELHOLVTONMIEEEHSRT","s":["ed7","9flk","zysr","60128","345bh","qpjic","agmnt","ouvwx"],"w":["ORE","HOOT","TRIM","VAGUE","BLESS","MELON","SOLVE","SHEET"]},{"t":"hard","n":13,"g":"VEEVRAELSVACBAZELPLRAEVUAGROCODEPACH","s":["601","hnts","87dc","9agml","wvuoi","pjkef","zyxrq","b5432"],"w":["EVE","COUP","SLAB","VALVE","PEDAL","GRAZE","ROACH","CARVE"]},{"t":"hard","n":14,"g":"GIEWYNHAVAWONITLPHYNZKCIEOTSORGASBOB","s":["syx","wvuo","87dc","45bhg","lmntz","kef9a","rqpji","60123"],"w":["BOO","SAGE","VAIN","PHONY","BRICK","WALTZ","STONY","WEIGH"]},{"t":"hard","n":15,"g":"IMEGRENEOKNVEDWPOCYMORRKDMUMAOAEHMYR","s":["78e","jklf","mstz","dc601","wvuoi","9aghn","pqrxy","b5432"],"w":["WOE","PROM","ROAR","DENIM","HEADY","KNOCK","MUMMY","VERGE"]},{"t":"hard","n":16,"g":"RAYFIEFCEERRLHCLEYIFODWOALETNMRFETIM","s":["lke","2106","zysr","d789f","345bh","xwqpj","agmnt","vuoic"],"w":["COD","FRAY","MINT","LEECH","FIERY","FLEET","MOWER","FRAIL"]},{"t":"hard","n":17,"g":"EELREETEGMUTKMPTSSELSLWHEWOOTERCRGLE","s":["9ag","0128","srlk","mntzy","345bh","xwqpj","fed76","vuoic"],"w":["SUM","GLEE","SLOT","WHEEL","STEER","GROWL","TEMPT","CREEK"]},{"t":"hard","n":18,"g":"EPRDIMREYLLEIPERNRLIWGEPIGVETMJDUCLA","s":["uop","7djk","54a9","fe823","ntzyx","bhgml","srqwv","106ci"],"w":["JIG","WIPE","MILL","DRYER","CLAMP","GENRE","DUVET","PERIL"]},{"t":"hard","n":19,"g":"TEIOTEAOOMAVBRGSIESINIHCPNGWSUIQUEVO","s":["601","234a","qpji","mntzy","5bhgf","srlke","987dc","ouvwx"],"w":["ATE","IOTA","SING","VOUCH","SIEVE","SWING","BROOM","PIQUE"]},{"t":"hard","n":20,"g":"GAEACELTEDRIECSEEEDANOITNNTTCVAWATSI","s":["klr","iouv","hnms","qpjde","c6012","5bagf","78934","tzyxw"],"w":["TON","WAND","CITE","SCANT","EAGLE","EERIE","CADET","VISTA"]},{"t":"hard","n":21,"g":"RENREVTRDSROPAEHOHSNESNAHDEENMURRYUB","s":["zys","pqrl","7dci","60128","345bh","9fekj","agmnt","ouvwx"],"w":["BUN","SEED","SPAR","TREND","HOVER","SHEEN","MANOR","HURRY"]},{"t":"hard","n":22,"g":"IDALLEPALOLYAROIAHROBVRDORHOAGCKYLLU","s":["pjk","xyzt","hga9","dc601","wvuoi","78efl","qrsmn","b5432"],"w":["ROB","GULL","HALO","RAPID","ROCKY","VIOLA","HOARD","ALLEY"]},{"t":"hard","n":23,"g":"ALBOWNSLCRNRTEDBOANKGESYIRGYSLBALABE","s":["oij","nhba","qpvu","fgmsr","c6012","lked7","54398","tzyxw"],"w":["INK","YARN","GRAB","BOSSY","BLAST","LEDGE","CROWN","LABEL"]},{"t":"hard","n":24,"g":"ESROINNIUNROCTNAEYUENPAKRMELEPWETEVA","s":["pvu","xyzt","agfl","9345b","0128e","hnmsr","wqkjd","76cio"],"w":["MEW","PAVE","REAP","ONION","NURSE","LEAKY","TENET","INCUR"]},{"t":"hard","n":25,"g":"REFAVOENIAYRKIDKGUAPORTINSNOESVILILY","s":["f9a","zyxr","6cdj","ghnts","wvuoi","0178e","mlkqp","b5432"],"w":["YAK","OILY","PIKE","GUISE","ANVIL","DINER","SNORT","FAVOR"]},{"t":"hard","n":26,"g":"RLMPFYITAZELWSKNMPSREUIMPTAHSAANDYLN","s":["4a9","flrs","ekjp","qwvuo","ntzyx","d7823","5bhgm","106ci"],"w":["FEZ","SHUN","TREK","PANDA","MANLY","STAMP","IMPLY","SWIRL"]},{"t":"hard","n":27,"g":"YDOYHSLLOWEUURFPSBBILAIWUSKKNRNFITFI","s":["tzy","ic67","nmsr","qpjde","345bh","agflk","01289","ouvwx"],"w":["FIR","BULL","WINK","FRISK","BUSHY","LAPSE","WOODY","UNFIT"]},{"t":"hard","n":28,"g":"GNIHINONLOFWEWENIHSEYENFRSIRARUMPKAE","s":["a45","wvuo","7dci","60128","ntzyx","bhgml","39fek","jpqrs"],"w":["FIN","RUMP","SEWN","LINGO","FREAK","WHINE","HONEY","ARISE"]},{"t":"hard","n":29,"g":"ABOCACTGOMSHMUJAWEATSLORSOATUDONSTAT","s":["ed7","9flk","zysr","60128","345bh","xwqpj","agmnt","vuoic"],"w":["JUG","SLAM","TAUT","TABOO","CACHE","TOAST","SWORD","MASON"]},{"t":"hard","n":30,"g":"ODRIRETEETVMUOKSATOPTTRELCUBEDRENGRI","s":["017","xyzt","agfl","9345b","kqwvu","hnmsr","28edj","poic6"],"w":["ODE","GRID","VAST","MERIT","TUNER","BERET","POKER","CLOUT"]},{"t":"extreme","n":1,"g":"ERDMDICARINALBTECMUBAREFSAKIBIMIRDAN","s":["nts","hb54","287d","qwvuo","zyxrl","pjkef","mga93","106ci"],"w":["FIB","MAID","BARD","SMIRK","NADIR","ABATE","MINCE","ULCER"]},{"t":"extreme","n":2,"g":"VELRIMAOWGSHRTAWAROLLEOUTHAAMHTODITC","s":["d78","5439","lkqp","vuoij","c6012","hnmsr","efgab","tzyxw"],"w":["TOW","GRIM","HALE","LOTTO","RAVEL","AMOUR","AWASH","DITCH"]},{"t":"extreme","n":3,"g":"CTPIYTANAXERNUMALAEASORREGNALEKZOLEV","s":["uop","hb54","mlfe","kjd78","ntzyx","239ag","srqwv","106ci"],"w":["KEG","ARTY","ROAM","SAUNA","LEVER","PIXEL","ZONAL","ENACT"]},{"t":"extreme","n":4,"g":"BOPANYRLRZUTEMONOWNOTSHAOLILTVDIGIGI","s":["017","5439","hnms","tzyxr","kqwvu","lfgab","28edj","poic6"],"w":["LOB","ZANY","THAW","VIGIL","DIGIT","SNOUT","PROMO","LONER"]},{"t":"extreme","n":5,"g":"AUNMERGRTOWODEYCTVIODDILCMPIGSLIMIRC","s":["abh","jpvu","gmnt","60128","f9345","srlke","oicd7","qwxyz"],"w":["VOW","LIMO","SLIT","GAUNT","COMER","GIDDY","CIDER","CRIMP"]},{"t":"extreme","n":6,"g":"AWNEHTGVAAYOREELBROERFEEDVMERRAAHSAH","s":["601","lmnt","3287","45bhg","xwvpj","kef9a","qrsyz","dciou"],"w":["WAG","REEF","VANE","BROTH","SHAVE","RELAY","HAREM","ADORE"]},{"t":"extreme","n":7,"g":"EVELWOEYLCHRZZPOAPITEPQUFORIYATRETSE","s":["srl","jpvu","gmnt","60128","345bh","kef9a","oicd7","qwxyz"],"w":["YIP","TROT","AQUA","LEVEE","PROWL","EPOCH","FIZZY","ESTER"]},{"t":"extreme","n":8,"g":"OOFWNYLDROEWAMAWDLOIYEYATSSIMDEVSLTI","s":["flk","iouv","5bag","qpjde","c6012","msrxw","78934","yztnh"],"w":["YEW","VETO","DEWY","AMISS","ALOOF","SLIMY","DROWN","TIDAL"]},{"t":"extreme","n":9,"g":"PIKYDESTAUAEALIQHMCPLSCOLILENMOPUTIS","s":["vuo","hb54","zysr","icdek","789fl","xwqpj","agmnt","60123"],"w":["POL","DEEM","SINE","LILAC","SQUAT","TULIP","MOCHA","SPIKY"]},{"t":"extreme","n":10,"g":"TJECTENECIDYUTSLOCRLYLELITOLIUHWNKFY","s":["5ba","ztnm","xwqp","vuoij","edc60","klrsy","hgf98","71234"],"w":["DYE","YULE","KNOT","WHIRL","STUNT","FILLY","COLIC","EJECT"]},{"t":"extreme","n":11,"g":"RESFISEPIOPHHIWSEYPHSUDIYYHMNULGSAHN","s":["stz","yxwq","nmgf","pjklr","345bh","ed760","a9821","vuoic"],"w":["NUN","HASH","IDES","MUSHY","FISHY","WIPER","POISE","GLYPH"]},{"t":"extreme","n":12,"g":"LKANWOOCSTASPIYKPYANROMTMTEWATEAPAFA","s":["rxw","345b","flms","e89ag","c6012","kqpvu","7djio","yztnh"],"w":["PAW","SOWN","AMOK","PATSY","POLKA","EATER","MANIC","FATTY"]},{"t":"extreme","n":13,"g":"ERONARHYDICEOKWVOPOHOYRONWARTNYAWCHI","s":["pvu","oicd","lrqw","78ekj","ntzyx","f9a45","smghb","60123"],"w":["YAW","NOOK","WARY","HOWDY","CHINO","VICAR","TROPE","HERON"]},{"t":"extreme","n":14,"g":"UTFFTOONTIRJRAEGDUYHCAMBSTIAALSOMRTL","s":["45b","c601","a932","kjd78","wvuoi","lmstz","pqrxy","nhgfe"],"w":["JOT","ROUT","RIFF","CHANT","MOSSY","LLAMA","TRAIT","BUDGE"]},{"t":"extreme","n":15,"g":"SUORRAEMGOEOHIOODSWATROBARENTECSTEGI","s":["fe8","hb54","7dci","9agml","ntzyx","uopjk","srqwv","60123"],"w":["GOO","SOAR","WHIM","RODEO","BEIGE","CARAT","STENT","ROUSE"]},{"t":"extreme","n":16,"g":"AIDSMGLCHARIPDERTCVADEPAEXUALBLOTAOL","s":["pvu","srqk","5bag","hnmlf","c6012","oijde","78934","tzyxw"],"w":["LOX","LAUD","TRIG","CAPER","PLAID","EVADE","CHASM","BLOAT"]},{"t":"extreme","n":17,"g":"ENIONLRADEEYOPSCRYALERNKTDOROIEPBATL","s":["5ba","ntzy","lkqp","vuoij","edc60","msrxw","hgf98","71234"],"w":["LYE","KILT","DOER","PETAL","SPORE","BARON","DECRY","ANION"]},{"t":"extreme","n":18,"g":"AILFUZPNIHYZRYMWTYORIETATBBPENUTRORC","s":["xwq","2106","ekjp","d789f","345bh","zysrl","agmnt","vuoic"],"w":["ORB","PAIL","BRIM","WHINY","FUZZY","CREPE","NATTY","TUTOR"]},{"t":"extreme","n":19,"g":"KRRMSICAEDYRPROWRPISRSEIRUNIELCSRUBF","s":["128","wxys","067d","lrqpj","345bh","kef9a","ztnmg","vuoic"],"w":["ERR","RUBE","RACK","SINUS","PRISM","ROWDY","FLIER","SCRIP"]},{"t":"extreme","n":20,"g":"AILOCKRTFROOGERFMYSHABTDASCLEAELFISH","s":["gab","fed7","lkqp","vuoij","c6012","msrxw","54398","yztnh"],"w":["MOO","FRET","SCAB","LEASH","GRAIL","FILET","FROCK","SHADY"]}],"demo":{"g":"EIPWMACDROFTEBOTICHSARPHASPDLAPEELLY","s":["agf","7893","mstz","vuoij","c6012","deklr","yxwqp","45bhn"],"w":["FIT","WORD","PLAY","SHAPE","PIECE","BOARD","SPELL","MATCH"]}};
+const LV = DATA.puz.map(p => ({t: p.t, n: p.n, g: p.g, w: p.w, s: p.s.map(x => x.split("").map(ch => parseInt(ch, 36)))}));
+const TIER = Object.fromEntries(TIERS.map(t => [t.key, t]));
+const KEY = "wordfit-v1";
+const U = 100;
+
+const $ = id => document.getElementById(id);
+const S = {view: "home", lv: 0, P: [], hints: 0, showW: false, sel: -1, sound: true, done: {}, saved: {}, solved: false};
+
+/* ---------- Geometry ---------- */
+function orient(k, o) {
+  const f = o >= 4, r = o % 4;
+  const pts = PIECES[k].cells.map(([y, x]) => {
+    if (f) x = -x;
+    for (let i = 0; i < r; i++) [y, x] = [x, -y];
+    return [y, x];
+  });
+  const my = Math.min(...pts.map(p => p[0])), mx = Math.min(...pts.map(p => p[1]));
+  return pts.map(([y, x]) => [y - my, x - mx]);
+}
+const dims = pts => [Math.max(...pts.map(p => p[0])) + 1, Math.max(...pts.map(p => p[1])) + 1];
+const turn = o => o < 4 ? (o + 1) % 4 : 4 + (o - 3) % 4;
+const flip = o => o < 4 ? 4 + (4 - o) % 4 : (8 - o) % 4;
+function cellsAt(k, o, at) { return orient(k, o).map(([y, x]) => (at[0] + y) * 6 + at[1] + x); }
+function occupied(skip) {
+  const occ = new Array(36).fill(-1);
+  S.P.forEach((p, k) => { if (k !== skip && p.at) cellsAt(k, p.o, p.at).forEach(i => occ[i] = k); });
+  return occ;
+}
+function fits(k, o, at) {
+  const occ = occupied(k);
+  return orient(k, o).every(([y, x]) => {
+    const r = at[0] + y, c = at[1] + x;
+    return r >= 0 && r < 6 && c >= 0 && c < 6 && occ[r * 6 + c] < 0;
+  });
+}
+function correct(k) {
+  const p = S.P[k];
+  if (!p.at) return false;
+  const a = cellsAt(k, p.o, p.at).sort((x, y) => x - y), b = LV[S.lv].s[k].slice().sort((x, y) => x - y);
+  return a.every((v, i) => v === b[i]);
+}
+function solutionPose(k) {
+  const sol = LV[S.lv].s[k], set = new Set(sol);
+  const at = [Math.min(...sol.map(i => Math.floor(i / 6))), Math.min(...sol.map(i => i % 6))];
+  for (let o = 0; o < 8; o++) if (cellsAt(k, o, at).every(i => set.has(i))) return {o, at};
+  return null;
+}
+
+/* ---------- Drawing ---------- */
+function pieceShape(k, pts, opt = {}) {
+  const c = PIECES[k].col, set = new Set(pts.map(([y, x]) => y + "," + x));
+  const fill = opt.fill ?? .3, sw = opt.sw ?? 9;
+  let rects = "", edges = "";
+  for (const [y, x] of pts) {
+    rects += `<rect x="${x * U}" y="${y * U}" width="${U}" height="${U}"/>`;
+    const X = x * U, Y = y * U;
+    if (!set.has(y - 1 + "," + x)) edges += `M${X} ${Y}H${X + U}`;
+    if (!set.has(y + 1 + "," + x)) edges += `M${X} ${Y + U}H${X + U}`;
+    if (!set.has(y + "," + (x - 1))) edges += `M${X} ${Y}V${Y + U}`;
+    if (!set.has(y + "," + (x + 1))) edges += `M${X + U} ${Y}V${Y + U}`;
+  }
+  const halo = opt.sel ? `<path d="${edges}" stroke="#fff" stroke-width="${sw + 10}" stroke-linecap="round" fill="none"/>` : "";
+  return `<g fill="${c}" fill-opacity="${fill}" stroke="none">${rects}</g>${halo}<path d="${edges}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" fill="none" ${opt.dash ? 'stroke-dasharray="14 12"' : ""}/>`;
+}
+const CHECK = `<path d="M-11 0l7 7 14-15" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+function starSvg(on, col) {
+  return `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z" fill="${on ? col : "none"}" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+function gridSvg(g) {
+  let s = `<rect x="0" y="0" width="600" height="600" fill="#fff"/>`;
+  for (let i = 0; i < 36; i++) {
+    const x = (i % 6) * U + 50, y = Math.floor(i / 6) * U + 52;
+    s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Fredoka, Trebuchet MS, sans-serif" font-weight="600" font-size="60" fill="#151515">${g[i]}</text>`;
+  }
+  let d = "";
+  for (let i = 0; i <= 6; i++) d += `M${i * U} 0V600M0 ${i * U}H600`;
+  return s + `<path d="${d}" stroke="#1d1d1d" stroke-width="2.5" fill="none" pointer-events="none"/>`;
+}
+function miniSvg(k, px) {
+  const o = orient(k, 0), [h, w] = dims(o);
+  return `<svg width="${w * px}" height="${h * px}" viewBox="-10 -10 ${w * U + 20} ${h * U + 20}">${pieceShape(k, o, {fill: .15, sw: 26})}</svg>`;
+}
+
+/* ---------- Home ---------- */
+function drawDemo() {
+  const d = DATA.demo;
+  let s = `<rect x="-30" y="-30" width="660" height="660" rx="40" fill="#e0322b"/>` + gridSvg(d.g);
+  d.s.forEach((cells, k) => {
+    const sol = cells.split("").map(ch => parseInt(ch, 36)), set = new Set(sol);
+    const at = [Math.min(...sol.map(i => Math.floor(i / 6))), Math.min(...sol.map(i => i % 6))];
+    for (let o = 0; o < 8; o++) {
+      if (cellsAt(k, o, at).every(i => set.has(i))) {
+        s += `<g transform="translate(${at[1] * U} ${at[0] * U})">${pieceShape(k, orient(k, o), {fill: .28})}</g>`;
+        break;
+      }
+    }
+  });
+  $("demo").innerHTML = s;
+}
+function nextLevel() {
+  for (let i = 0; i < LV.length; i++) if (!S.done[i]) return i;
+  return 0;
+}
+function drawHome() {
+  const nx = nextLevel(), L = LV[nx];
+  $("cont").textContent = (S.saved[nx] ? "Continue: " : "Play: ") + TIER[L.t].name + " " + L.n;
+  $("tiers").innerHTML = TIERS.map(t => {
+    const ids = LV.map((l, i) => l.t === t.key ? i : -1).filter(i => i >= 0);
+    const solved = ids.filter(i => S.done[i]).length;
+    return `<section class="tier" style="--tc:${t.col}">
+      <div class="tierhead"><h2><i></i>${t.name}</h2><span>${solved} of ${ids.length} solved</span></div>
+      <p>${t.note}</p>
+      <div class="levels">${ids.map(i => {
+        const st = S.done[i] || 0;
+        const cls = ["lv", st ? "done" : "", i === nx ? "next" : "", !st && S.saved[i] ? "wip" : ""].join(" ");
+        const stars = st ? `<span class="stars">${[1, 2, 3].map(n => starSvg(n <= st, "#fff")).join("")}</span>` : "";
+        return `<button class="${cls}" data-lv="${i}" aria-label="${t.name} level ${LV[i].n}${st ? ", " + st + " stars" : ""}">${LV[i].n}${stars}</button>`;
+      }).join("")}</div></section>`;
+  }).join("");
+}
+function showHome() {
+  S.view = "home";
+  $("play").hidden = true; $("home").hidden = false;
+  $("winVeil").hidden = true; $("hintVeil").hidden = true;
+  drawHome(); save();
+}
+
+/* ---------- Play ---------- */
+function openLevel(i) {
+  S.lv = i; S.view = "play"; S.sel = -1; S.solved = false;
+  const sv = S.saved[i];
+  S.P = PIECES.map((_, k) => sv && sv.p[k] ? {o: sv.p[k][0], at: sv.p[k][1] < 0 ? null : [sv.p[k][1], sv.p[k][2]], lock: !!sv.p[k][3]} : {o: 0, at: null, lock: false});
+  S.hints = sv ? sv.h : 0; S.showW = sv ? !!sv.sw : false;
+  const L = LV[i], t = TIER[L.t];
+  document.documentElement.style.setProperty("--tc", t.col);
+  $("pill").textContent = t.name + " • " + L.n;
+  $("minis").innerHTML = PIECES.map((_, k) => miniSvg(k, 5)).join("");
+  $("base").innerHTML = gridSvg(L.g);
+  $("home").hidden = true; $("play").hidden = false; $("winVeil").hidden = true;
+  layout(); render(); save();
+}
+const wordsShown = () => LV[S.lv].t === "easy" || LV[S.lv].t === "medium" || S.showW;
+function render() {
+  const L = LV[S.lv], easy = L.t === "easy";
+  const ok = S.P.map((_, k) => correct(k));
+  // board pieces
+  $("layer").innerHTML = S.P.map((p, k) => {
+    if (!p.at || (drag && drag.k === k && drag.moved)) return "";
+    const pts = orient(k, p.o);
+    const badge = easy && ok[k] ? `<g transform="translate(${pts[0][1] * U + 84} ${pts[0][0] * U + 16})"><circle r="14" fill="${PIECES[k].col}"/><g transform="scale(.62)">${CHECK}</g></g>` : "";
+    const pin = p.lock ? `<circle cx="${pts[0][1] * U + 82}" cy="${pts[0][0] * U + 18}" r="10" fill="#1b1b1b" stroke="#fff" stroke-width="4"/>` : "";
+    return `<g data-k="${k}" transform="translate(${p.at[1] * U} ${p.at[0] * U})" style="cursor:grab">${pieceShape(k, pts, {sel: S.sel === k})}${badge}${pin}</g>`;
+  }).join("");
+  // tray
+  $("tray").innerHTML = S.P.map((p, k) => {
+    const pts = orient(k, p.o), [h, w] = dims(pts);
+    const away = p.at || (drag && drag.moved && drag.k === k);
+    const inner = away
+      ? pieceShape(k, pts, {fill: .05, sw: 7, dash: true}).replace(/stroke="#[0-9a-f]+"/, `stroke="rgba(255,255,255,.38)"`)
+      : pieceShape(k, pts, {fill: .55, sw: 10, sel: S.sel === k});
+    return `<div class="slot" data-k="${k}" style="width:${lay.slotW}px;height:${lay.slotH}px"><svg data-k="${k}" width="${w * lay.sc}" height="${h * lay.sc}" viewBox="-8 -8 ${w * U + 16} ${h * U + 16}" style="cursor:${away ? "default" : "grab"}" aria-label="${PIECES[k].name} piece">${inner}</svg></div>`;
+  }).join("");
+  // words
+  let wh = "";
+  if (wordsShown()) {
+    const list = easy ? L.w.map((w, k) => ({w, k})) : L.w.map((w, k) => ({w, k})).sort((a, b) => a.w < b.w ? -1 : 1);
+    wh = list.map(({w, k}) => {
+      const lit = (easy && ok[k]) || S.solved;
+      const sw = easy || S.solved ? `<i></i>` : "";
+      return `<span class="chip ${lit ? "ok" : ""}" style="--pc:${PIECES[k].col};--pt:${PIECES[k].txt}">${sw}${w}</span>`;
+    }).join("");
+  } else {
+    wh = `<span class="say">8 words are hidden in the letters. Find them.</span>`;
+  }
+  $("words").innerHTML = wh;
+  const placed = S.P.filter(p => p.at).length;
+  $("status").textContent = S.solved ? "Solved" : easy ? `${ok.filter(Boolean).length} of 8 words found` : `${placed} of 8 pieces placed`;
+  $("hintN").hidden = !S.hints; $("hintN").textContent = S.hints;
+  $("rotBtn").disabled = $("flipBtn").disabled = S.sel < 0;
+  $("rotBtn").style.opacity = $("flipBtn").style.opacity = S.sel < 0 ? .45 : 1;
+}
+
+/* ---------- Layout ---------- */
+const lay = {cell: 50, sc: 20, slotW: 80, slotH: 90, fp: 10};
+function layout() {
+  const st = $("stage"), W = st.clientWidth, H = st.clientHeight;
+  const head = 36, fb = 6, gap = 14, tg = 8, tp = 8;
+  const plan = side => {
+    for (let cell = 92; cell >= 26; cell--) {
+      const fp = Math.round(Math.max(8, Math.min(16, cell * .22)));
+      const cardW = 6 * cell + 2 * fp + 2 * fb, cardH = 6 * cell + fp + 6 + head + 2 * fb;
+      let sc, slotW, slotH, trayW, trayH;
+      if (side) {
+        sc = Math.round(cell * .38); slotW = 4 * sc + 16; slotH = 4 * sc + 14;
+        trayW = 2 * slotW + tg + 2 * tp; trayH = 4 * slotH + 3 * tg + 2 * tp;
+        if (cardW + gap + trayW <= W && Math.max(cardH, trayH) <= H) return {cell, fp, sc, slotW, slotH, cols: 2, side};
+      } else {
+        slotW = Math.floor((cardW - 3 * tg - 2 * tp) / 4);
+        sc = Math.min(Math.round(cell * .44), Math.floor((slotW - 14) / 4));
+        slotH = 4 * sc + 14; trayH = 2 * slotH + tg + 2 * tp;
+        if (cardW <= W && cardH + gap + trayH <= H) return {cell, fp, sc, slotW, slotH, cols: 4, side};
+      }
+    }
+    return null;
+  };
+  const a = plan(false), b = plan(true);
+  const p = (b && (!a || b.cell > a.cell * 1.08)) ? b : (a || b || {cell: 26, fp: 8, sc: 11, slotW: 60, slotH: 58, cols: 4, side: false});
+  Object.assign(lay, p);
+  st.classList.toggle("side", p.side);
+  const card = $("card");
+  card.style.setProperty("--fp", p.fp + "px"); card.style.setProperty("--fb", fb + "px");
+  const bd = $("board");
+  bd.setAttribute("width", 6 * p.cell); bd.setAttribute("height", 6 * p.cell);
+  bd.setAttribute("viewBox", "0 0 600 600");
+  $("tray").style.gridTemplateColumns = `repeat(${p.cols}, ${p.slotW}px)`;
+  const mi = $("minis"), hd = mi.parentElement;
+  mi.style.display = "";
+  if ($("pill").offsetWidth + mi.offsetWidth + 12 > hd.clientWidth) mi.style.display = "none";
+}
+
+/* ---------- Drag, tap, turn ---------- */
+let drag = null;
+function startDrag(e, k, from, el) {
+  if (S.solved || S.P[k].lock) { if (S.P[k].lock) toast("This piece is fixed by a hint."); return; }
+  e.preventDefault();
+  const p = S.P[k], pts = orient(k, p.o);
+  let gx, gy;
+  if (from === "board") {
+    const r = $("board").getBoundingClientRect();
+    gx = (e.clientX - r.left) / lay.cell - p.at[1]; gy = (e.clientY - r.top) / lay.cell - p.at[0];
+  } else {
+    const r = el.getBoundingClientRect(), [h, w] = dims(pts);
+    gx = (e.clientX - r.left) / r.width * w; gy = (e.clientY - r.top) / r.height * h;
+  }
+  gx = Math.max(0, gx); gy = Math.max(0, gy);
+  const gi = pts.reduce((best, [y, x], i) => Math.hypot(x + .5 - gx, y + .5 - gy) < Math.hypot(pts[best][1] + .5 - gx, pts[best][0] + .5 - gy) ? i : best, 0);
+  drag = {k, from, x0: e.clientX, y0: e.clientY, gx, gy, gi, moved: false, lift: e.pointerType === "touch" ? .55 : 0, at: null};
+  if (S.sel !== k) { S.sel = k; render(); }
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onCancel);
+}
+function dropSpot(x, y) {
+  const r = $("board").getBoundingClientRect(), k = drag.k, o = S.P[k].o;
+  const fr = (y - drag.gy * lay.cell - drag.lift * lay.cell - r.top) / lay.cell;
+  const fc = (x - drag.gx * lay.cell - r.left) / lay.cell;
+  const [h, w] = dims(orient(k, o));
+  if (fr + h < -.4 || fc + w < -.4 || fr > 6.4 || fc > 6.4) return {out: true};
+  const base = [Math.round(fr), Math.round(fc)];
+  const tries = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+    .map(([a, b]) => [base[0] + a, base[1] + b])
+    .filter(at => Math.abs(at[0] - fr) < 1 && Math.abs(at[1] - fc) < 1)
+    .sort((a, b) => Math.hypot(a[0] - fr, a[1] - fc) - Math.hypot(b[0] - fr, b[1] - fc));
+  for (const at of tries) if (fits(k, o, at)) return {at};
+  return {out: false};
+}
+function onMove(e) {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+  const k = drag.k, pts = orient(k, S.P[k].o), [h, w] = dims(pts), c = lay.cell;
+  if (!drag.moved) {
+    drag.moved = true; beep("pick");
+    const dg = $("drag");
+    dg.setAttribute("width", w * c); dg.setAttribute("height", h * c);
+    dg.setAttribute("viewBox", `0 0 ${w * U} ${h * U}`);
+    dg.innerHTML = pieceShape(k, pts, {fill: .38, sel: true});
+    dg.removeAttribute("hidden");
+    render();
+  }
+  $("drag").style.transform = `translate(${e.clientX - drag.gx * c}px, ${e.clientY - drag.gy * c - drag.lift * c}px)`;
+  const spot = dropSpot(e.clientX, e.clientY);
+  const key = spot.at ? spot.at.join(",") : "";
+  if (key !== drag.ghostKey) {
+    drag.ghostKey = key;
+    $("ghost").innerHTML = spot.at ? `<g transform="translate(${spot.at[1] * U} ${spot.at[0] * U})" opacity=".9">${pieceShape(k, pts, {fill: .12, dash: true, sw: 7})}</g>` : "";
+  }
+}
+function endDrag() {
+  window.removeEventListener("pointermove", onMove);
+  window.removeEventListener("pointerup", onUp);
+  window.removeEventListener("pointercancel", onCancel);
+  $("drag").setAttribute("hidden", ""); $("ghost").innerHTML = "";
+}
+function onCancel() { endDrag(); drag = null; render(); }
+function onUp(e) {
+  if (!drag) return;
+  const d = drag;
+  endDrag();
+  if (!d.moved) { drag = null; turnPiece(d.k, d.gi); return; }
+  const spot = dropSpot(e.clientX, e.clientY);
+  drag = null;
+  const p = S.P[d.k];
+  if (spot.at) { p.at = spot.at; beep("drop"); }
+  else if (spot.out) { p.at = null; beep("back"); }
+  else { beep("back"); toast("That space is taken or too small."); }
+  changed();
+}
+function turnPiece(k, gi = 0, how = turn) {
+  const p = S.P[k];
+  if (p.lock || S.solved) return;
+  S.sel = k;
+  const o2 = how(p.o);
+  if (!p.at) { p.o = o2; beep("turn"); changed(); return; }
+  const old = orient(k, p.o)[gi], nw = orient(k, o2)[gi];
+  const anchor = [p.at[0] + old[0], p.at[1] + old[1]];
+  const base = [anchor[0] - nw[0], anchor[1] - nw[1]];
+  const offs = [[0, 0], [0, -1], [-1, 0], [0, 1], [1, 0], [-1, -1], [1, 1], [-1, 1], [1, -1], [0, -2], [-2, 0], [0, 2], [2, 0]];
+  p.o = o2;
+  const keep = p.at; p.at = null;
+  const spot = offs.map(([a, b]) => [base[0] + a, base[1] + b]).find(at => fits(k, o2, at));
+  p.at = spot || null;
+  if (!spot && keep) toast("No room to turn it there, so it went back to the tray.");
+  beep("turn"); changed();
+}
+function changed() {
+  render(); saveLevel();
+  if (S.P.every(p => p.at)) {
+    const ok = S.P.filter((_, k) => correct(k)).length;
+    if (ok === 8) return win();
+    if (LV[S.lv].t === "easy") toast("Some pieces are not on their words yet.");
+    else toast(`${ok} of 8 words are right. Keep going.`);
+    beep("no");
+  } else if (LV[S.lv].t === "easy" && drag === null) {
+    const k = S.sel;
+    if (k >= 0 && S.P[k].at && correct(k) && !S.P[k].cheered) { S.P[k].cheered = true; beep("word"); }
+    S.P.forEach((p, i) => { if (!correct(i)) p.cheered = false; });
+  }
+}
+function win() {
+  S.solved = true; S.sel = -1;
+  const stars = Math.max(1, 3 - S.hints);
+  S.done[S.lv] = Math.max(S.done[S.lv] || 0, stars);
+  delete S.saved[S.lv];
+  render(); save(); beep("win");
+  const L = LV[S.lv], t = TIER[L.t];
+  $("winT").textContent = t.name + " " + L.n + " solved!";
+  $("winS").innerHTML = [1, 2, 3].map(n => starSvg(n <= stars, "#e8b80c")).join("");
+  $("winW").innerHTML = L.w.map((w, k) => `<span class="chip ok" style="--pc:${PIECES[k].col};--pt:${PIECES[k].txt}"><i></i>${w}</span>`).join("");
+  $("winNext").hidden = S.lv >= LV.length - 1;
+  setTimeout(() => { $("winVeil").hidden = false; }, 700);
+}
+
+/* ---------- Hints ---------- */
+function openHint() {
+  if (S.solved) return;
+  $("hWords").hidden = wordsShown();
+  $("hintVeil").hidden = false;
+}
+function hintPiece() {
+  const order = S.P.map((_, k) => k).filter(k => !correct(k));
+  if (!order.length) return;
+  const k = order.sort((a, b) => PIECES[b].cells.length - PIECES[a].cells.length)[0];
+  const pose = solutionPose(k);
+  const target = new Set(cellsAt(k, pose.o, pose.at));
+  S.P.forEach((p, j) => { if (j !== k && p.at && cellsAt(j, p.o, p.at).some(i => target.has(i))) p.at = null; });
+  Object.assign(S.P[k], pose, {lock: true});
+  S.hints++; S.sel = -1;
+  beep("drop"); changed();
+}
+
+/* ---------- Sound ---------- */
+let ac = null;
+function tone(f, d, delay = 0, type = "triangle", v = .09) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+function beep(kind) {
+  if (!S.sound) return;
+  if (kind === "pick") tone(660, .07);
+  if (kind === "drop") { tone(392, .12); tone(523, .14, .05); }
+  if (kind === "back") tone(294, .12, 0, "sine");
+  if (kind === "turn") tone(520, .06, 0, "sine", .06);
+  if (kind === "word") { tone(659, .14); tone(880, .2, .09); }
+  if (kind === "no") { tone(330, .14, 0, "sine"); tone(262, .2, .1, "sine"); }
+  if (kind === "win") [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, i * .11));
+}
+function drawSound() {
+  const on = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+  const off = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`;
+  $("sndHome").innerHTML = $("sndPlay").innerHTML = S.sound ? on : off;
+}
+
+/* ---------- Toast ---------- */
+let tt = 0;
+function toast(msg, act) {
+  const t = $("toast");
+  t.textContent = msg;
+  if (act) { const b = document.createElement("button"); b.textContent = act.label; b.onclick = () => { act.fn(); t.hidden = true; }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, act ? 5000 : 2600);
+}
+
+/* ---------- Saving ---------- */
+function saveLevel() {
+  if (S.solved) return;
+  if (S.P.some(p => p.at) || S.hints || S.showW) S.saved[S.lv] = {p: S.P.map(p => [p.o, p.at ? p.at[0] : -1, p.at ? p.at[1] : -1, p.lock ? 1 : 0]), h: S.hints, sw: S.showW ? 1 : 0};
+  else delete S.saved[S.lv];
+  save();
+}
+function snapshot() { return {view: S.view, lv: S.lv, done: S.done, saved: S.saved, sound: S.sound}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (e) {} }
+
+/* ---------- Events ---------- */
+$("tiers").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (b) openLevel(+b.dataset.lv); });
+$("cont").onclick = () => openLevel(nextLevel());
+$("back").onclick = showHome;
+$("board").addEventListener("pointerdown", e => { const g = e.target.closest("[data-k]"); if (g) startDrag(e, +g.dataset.k, "board"); else if (S.sel >= 0) { S.sel = -1; render(); } });
+$("tray").addEventListener("pointerdown", e => {
+  const s = e.target.closest("svg[data-k]");
+  if (!s) return;
+  const k = +s.dataset.k;
+  if (S.P[k].at) { S.sel = k; render(); return; }
+  startDrag(e, k, "tray", s);
+});
+$("rotBtn").onclick = () => { if (S.sel >= 0) turnPiece(S.sel, 0, turn); };
+$("flipBtn").onclick = () => { if (S.sel >= 0) turnPiece(S.sel, 0, flip); };
+$("clrBtn").onclick = () => {
+  if (S.solved || !S.P.some(p => p.at && !p.lock)) return;
+  const before = S.P.map(p => ({...p}));
+  S.P.forEach(p => { if (!p.lock) p.at = null; });
+  S.sel = -1; changed();
+  toast("Board cleared.", {label: "Undo", fn: () => { S.P = before; changed(); }});
+};
+$("hintBtn").onclick = openHint;
+$("hClose").onclick = () => { $("hintVeil").hidden = true; };
+$("hWords").onclick = () => { S.showW = true; S.hints++; $("hintVeil").hidden = true; render(); saveLevel(); };
+$("hPiece").onclick = () => { $("hintVeil").hidden = true; hintPiece(); };
+$("winNext").onclick = () => openLevel(Math.min(LV.length - 1, S.lv + 1));
+$("winHome").onclick = showHome;
+const toggleSound = () => { S.sound = !S.sound; drawSound(); save(); if (S.sound) beep("drop"); };
+$("sndHome").onclick = toggleSound; $("sndPlay").onclick = toggleSound;
+document.addEventListener("keydown", e => {
+  if (S.view !== "play" || S.sel < 0) return;
+  if (e.key === "r" || e.key === "R" || e.key === " ") { e.preventDefault(); turnPiece(S.sel, 0, turn); }
+  if (e.key === "f" || e.key === "F") turnPiece(S.sel, 0, flip);
+  if (e.key === "Escape") { S.sel = -1; render(); }
+});
+const ro = new ResizeObserver(() => { if (S.view === "play") { layout(); render(); } });
+ro.observe($("stage"));
+
+/* ---------- Start ---------- */
+function start(hot) {
+  let d = hot && hot.done ? hot : null;
+  if (!d) { try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; } }
+  if (d) { S.done = d.done || {}; S.saved = d.saved || {}; S.sound = d.sound !== false; }
+  drawSound(); drawDemo();
+  if (d && d.view === "play" && LV[d.lv]) openLevel(d.lv); else showHome();
+}
+window.claude?.hot?.snapshot?.(snapshot);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+if ("serviceWorker" in navigator && window.top === window && location.protocol === "https:") {
+  try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+}
+}
+</script>
+</body>
+</html>
