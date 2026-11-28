@@ -19,10 +19,12 @@ Play: https://mach1rcode.github.io/word-fit/
 
 | Level | Words | Help |
 |---|---|---|
-| Easy | Common words for things you can see | Words show. A piece gets a check mark when it is on its word. |
-| Medium | Common words | Words show, but not which piece holds each word. |
-| Hard | Less common words, half read backward | Words do not show. |
-| Extreme | Uncommon words, most read backward | Words do not show. |
+| Easy | Common words for things you can see | A piece gets a check mark when it is on its word. |
+| Medium | Common words | The game checks when the board is full. |
+| Hard | Less common words, about half backward | The game checks when the board is full. |
+| Extreme | Uncommon words, most backward | The game checks when the board is full. |
+
+In all levels the words are hidden. A hint can show them.
 
 ## Add to an iPhone Home Screen
 
